@@ -1,0 +1,226 @@
+<meta charset="utf-8">
+<!--
+  版面樣板。用法：
+    複製一份 → 改 :root 的配色那一組 → 改內容 → 只留你要的那一種版面
+    python3 render_text.py 這個檔.html -o sc1.png            # 960×540 @2x（資訊風頁面）
+    python3 render_text.py 這個檔.html -o warm.png --native  # 1920×1080 @1x（手繪標註風）
+
+  ⚠️ 圖片預設用「手繪標註風」（見 references/visuals.md）。
+     資訊風只在「觀眾要 10 秒掃完一堆並列項目、而且本來就熟這領域」時才用。
+-->
+<style>
+/* ── 配色：留一組、刪掉其他三組 ───────────────────────────── */
+:root{
+  /* 靛藍（科技／工具／系統） */
+  --accent:#5b5bd6; --accent-ink:#4747b8; --accent-soft:#eef0fb;
+  --dark:#04050c;   --dark-2:#0d1030;
+  --ink:#1d2033;    --muted:#6b7086;
+  --paper:#ffffff;  --paper-2:#fafbff;  --line:#eceef7;
+  --warn:#d97706;   --bad:#b91c1c;      --good:#15803d;
+
+  /* 暖橘（活動／人／成果回顧）
+  --accent:#d97706; --accent-ink:#b45309; --accent-soft:#fff8ed;
+  --dark:#1a1206;   --dark-2:#2b1d08;
+  --ink:#241a0d;    --muted:#7a6a52;
+  --paper:#ffffff;  --paper-2:#fffdf8;  --line:#f3ead9; */
+
+  /* 墨綠（健康／成長／穩健）
+  --accent:#15803d; --accent-ink:#14532d; --accent-soft:#eefaf1;
+  --dark:#04120a;   --dark-2:#0a2416;
+  --ink:#152018;    --muted:#5f7268;
+  --paper:#ffffff;  --paper-2:#f9fdfa;  --line:#e6f2ea; */
+
+  /* 手繪標註風的一步一色（順序固定，顏色就是步驟編號） */
+  --s1:#6b3fd4; --s2:#e11d48; --s3:#16a34a; --s4:#1d4ed8; --s5:#06b6d4;
+  --hl:#ffe14d;                       /* 螢光筆 */
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow:hidden}
+/* 字型一定要整串寫完。只寫 PingFang TC 在 Windows 會默默換字、版面爆掉，
+   而且你在自己的 Mac 上看不出來。 */
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC",
+     "Microsoft JhengHei","Heiti TC","Hiragino Sans GB",sans-serif;
+     color:var(--ink); background:var(--paper); position:relative}
+
+/* 960×540 版面（資訊風頁面用；render_text.py 預設會放大 2 倍） */
+body.s960{width:960px;height:540px}
+/* 1920×1080 版面（手繪標註風、疊圖層用；--native / --transparent） */
+body.s1920{width:1920px;height:1080px}
+
+
+/* ══════════════════════════════════════════════════════════
+   A. 片頭（深色，幾乎沒字）── 發表型用。搭 --transparent 做分層動畫
+   ══════════════════════════════════════════════════════════ */
+.hero{position:absolute;inset:0;background:var(--dark);overflow:hidden}
+.hero .glow{position:absolute;left:50%;top:52%;width:2400px;height:1500px;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse at center,
+    color-mix(in srgb,var(--accent) 55%,transparent) 0%,
+    color-mix(in srgb,var(--accent) 22%,transparent) 32%,
+    transparent 66%)}
+.hero .vig{position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.72) 100%)}
+.hero .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  text-align:center;color:#fff;width:100%}
+.hero .kick{font-size:26px;font-weight:800;letter-spacing:.55em;text-indent:.55em;
+  color:#b9c0ff;margin-bottom:30px}
+.hero h1{font-size:158px;font-weight:900;letter-spacing:.03em;line-height:1.02;
+  text-wrap:balance;text-shadow:0 0 90px rgba(140,150,255,.6)}
+.hero .rule{width:300px;height:2px;margin:34px auto 0;
+  background:linear-gradient(90deg,transparent,rgba(190,200,255,.95),transparent)}
+.hero .tag{font-size:29px;font-weight:700;letter-spacing:.30em;text-indent:.30em;
+  color:#dfe3ff;margin-top:28px}
+
+
+/* ══════════════════════════════════════════════════════════
+   B. 手繪標註風（圖片的預設風格）
+      九項缺一就會退回冷調，見 references/visuals.md
+   ══════════════════════════════════════════════════════════ */
+.warm{padding:34px 40px 0}
+.warm .eyebrow{font-size:26px;font-weight:800;color:var(--s1);margin-bottom:8px}
+.warm h1{font-size:72px;font-weight:900;letter-spacing:-.01em;line-height:1.06}
+.warm .sub{font-size:29px;font-weight:700;margin-top:12px}
+.warm .sub b{background:var(--hl);padding:1px 8px;border-radius:4px}
+
+/* 黑底白字貼紙（歪一點才像手貼的）。一張圖最多兩條黑底白字 */
+.sticker{background:#000;color:#fff;font-size:44px;font-weight:900;
+  padding:14px 26px;border-radius:8px;transform:rotate(-2.5deg);white-space:nowrap}
+.sticker em{font-style:normal;color:var(--hl)}
+
+/* 步驟欄：色標題 ＋ 粗色框包住真實截圖（截圖是主角，至少佔 60% 面積） */
+.steps{display:flex;align-items:stretch;margin-top:26px}
+.col{flex:1;display:flex;flex-direction:column}
+.chip{color:#fff;font-size:27px;font-weight:900;padding:9px 0;text-align:center;
+  border-radius:8px 8px 0 0}
+.shot{border:7px solid;border-top:0;border-radius:0 0 8px 8px;overflow:hidden;
+  background:#fff;position:relative}
+.shot img{width:100%;display:block}
+.c1{background:var(--s1)} .b1{border-color:var(--s1)}
+.c2{background:var(--s2)} .b2{border-color:var(--s2)}
+.c3{background:var(--s3)} .b3{border-color:var(--s3)}
+.c4{background:var(--s4)} .b4{border-color:var(--s4)}
+.c5{background:var(--s5)} .b5{border-color:var(--s5)}
+
+/* 粗圓圈：圈在真的要按的那顆鍵上。這是整張圖最重要的提示 */
+.ring{position:absolute;border:8px solid #000;border-radius:50%}
+/* 手指 emoji 直接指，不要害羞 */
+.finger{position:absolute;font-size:52px;line-height:1}
+
+/* 粗黑箭頭：夾在兩欄之間，順著手指真實的移動路線 */
+.gap{width:62px;position:relative}
+.gap svg{position:absolute;left:-24px;top:38%;width:110px;height:120px;overflow:visible}
+
+/* 對照卡（❌ 錯的做法 / ✅ 對的做法） */
+.cards{display:flex;gap:26px;margin-top:30px}
+.card{flex:1;border:6px solid;border-radius:10px;padding:22px 26px;
+  display:flex;gap:18px;align-items:flex-start}
+.card .mk{font-size:52px;line-height:1;font-weight:900}
+.card .ct{font-size:35px;font-weight:900;line-height:1.22}
+.card .cd{font-size:26px;font-weight:700;color:#333;margin-top:8px;line-height:1.4}
+.card.no{border-color:var(--s2);background:#fff1f3} .card.no .mk{color:var(--s2)}
+.card.ok{border-color:var(--s3);background:#f0fdf4} .card.ok .mk{color:var(--s3)}
+
+/* 底部黑底白字橫條：放最關鍵的一句 */
+.bar{position:absolute;left:40px;right:40px;bottom:22px;background:#000;color:#fff;
+  font-size:39px;font-weight:900;padding:17px 28px;border-radius:6px;
+  transform:rotate(-.4deg)}
+.bar em{font-style:normal;color:var(--hl)}
+
+/* ── 密度高的內容（進度表、清單）：不要硬畫箭頭 ──
+   改用「分區粗框（一區一色）＋ 黑底白字抬頭 ＋ 大字級對比」 */
+.box{border:7px solid;border-radius:12px;overflow:hidden}
+.box.g{border-color:var(--s3)} .box.r{border-color:var(--s2)} .box.k{border-color:#9ca3af}
+.bh{background:#000;color:#fff;font-size:30px;font-weight:900;padding:11px 20px;
+  display:flex;align-items:center;gap:12px}
+.bb{padding:14px 20px 16px}
+.it{display:flex;gap:14px;align-items:flex-start;padding:5px 0}
+.it+.it{border-top:3px solid var(--line)}
+.it .ck{font-size:31px;line-height:1.1;flex:0 0 38px}
+.it .tt{font-size:29px;font-weight:900;line-height:1.22}
+.it .tt b{background:var(--hl);padding:0 6px;border-radius:4px}
+.it .dd{font-size:21px;font-weight:600;color:#333;line-height:1.4;margin-top:3px}
+/* 一個超大數字當結論，比小膠囊標籤有力 */
+.bignum{background:var(--s3);color:#fff;border-radius:14px;padding:10px 30px 16px;
+  text-align:center;transform:rotate(2deg)}
+.bignum .n{font-size:86px;font-weight:900;line-height:1}
+.bignum .l{font-size:25px;font-weight:900;letter-spacing:.06em}
+
+
+/* ══════════════════════════════════════════════════════════
+   C. 資訊風頁面（960 版面；少數場合才用）
+   ══════════════════════════════════════════════════════════ */
+.page{padding:34px 46px 0}
+.page .eyebrow{color:var(--accent);font-size:12.5px;font-weight:700;
+  letter-spacing:.12em;margin-bottom:10px}
+.page h1{font-size:36px;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.page .desc{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
+/* 數字頁：一頁最多三個數字 */
+.stats{display:flex;gap:26px;margin-top:22px}
+.stat .n{font-size:76px;font-weight:900;line-height:1;
+  font-variant-numeric:tabular-nums;color:var(--accent-ink)}
+.stat .u{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+
+<!-- ══ 用哪一種就留哪一段，其他刪掉 ══ -->
+
+<!-- A. 片頭 -->
+<body class="s1920">
+<div class="hero">
+  <div class="glow"></div><div class="vig"></div>
+  <div class="mid">
+    <div class="kick">全 新 上 市</div>
+    <h1>把標題寫在這裡</h1>
+    <div class="rule"></div>
+    <div class="tag">一句話的副標</div>
+  </div>
+</div>
+</body>
+
+<!--
+B. 手繪標註風（操作說明）骨架 — 把上面的 <body> 換成這一段：
+
+<body class="s1920">
+<div class="warm">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div class="eyebrow">✏️ 給組員 · 這是什麼</div>
+      <h1>一句話講完這張圖要人做什麼</h1>
+      <div class="sub">位置：<b>某個分頁</b> → 往下滑到 <b>某個區塊</b></div>
+    </div>
+    <div class="sticker">不用<em>重填</em>！</div>
+  </div>
+
+  <div class="steps">
+    <div class="col">
+      <div class="chip c1">① 第一步</div>
+      <div class="shot b1"><img src="file:///絕對路徑/p1.png"></div>
+    </div>
+    <div class="gap"><svg viewBox="0 0 110 120">
+      <path d="M6 74 C40 74 62 52 96 44" stroke="#000" stroke-width="13"
+            fill="none" stroke-linecap="round"/>
+      <polygon points="104,42 82,34 86,56" fill="#000"/></svg></div>
+    <div class="col">
+      <div class="chip c2">② 第二步</div>
+      <div class="shot b2"><img src="file:///絕對路徑/p2.png">
+        <div class="ring" style="left:71%;top:37.5%;width:23%;height:17%"></div>
+        <div class="finger" style="left:57%;top:38.5%">👉</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card no"><div class="mk">✕</div><div>
+      <div class="ct">最常見的錯</div>
+      <div class="cd">會發生什麼事。</div></div></div>
+    <div class="card ok"><div class="mk">✓</div><div>
+      <div class="ct">正確做法</div>
+      <div class="cd">怎麼做才對。</div></div></div>
+  </div>
+</div>
+<div class="bar">👆 最關鍵的一句話　｜　<em>第二關鍵的一句</em></div>
+</body>
+
+⚠️ <img src> 要寫絕對路徑的 file:///，而且轉圖時要有 --allow-file-access-from-files
+   （render_text.py 已經帶了）。
+-->

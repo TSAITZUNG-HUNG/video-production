@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  HyperFrames L4 場次樣板（片頭 3 秒 ＋ 關鍵數字 3 秒，共 6 秒）。
+  複製一份改字、改配色、改時間；規則見 references/hyperframes.md。
+
+  七件不能改壞的事：
+  1. #root 要有 data-composition-id / data-start / data-duration / data-width / data-height
+     渲染長度 ＝ data-duration，時間軸比它長會被切掉
+  2. 只有一條 paused 時間軸，掛在 window.__timelines["main"]
+  3. 會出現／消失的元素：class="clip" ＋ id ＋ data-start ＋ data-duration
+     不要對 .clip 本身 tween opacity／visibility，動它的子元素
+  4. CSS 不寫初始 transform，一律 gsap.fromTo
+  5. 中文字型要 @font-face local()，否則 lint error
+  6. 每個 <audio> 一定要有 id，否則渲染無聲
+  7. 不能用 Date.now()／Math.random()／網路請求
+-->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      /* 配色：和 slide.html 用同一組變數，四選一（或貼專案主色） */
+      :root {
+        --accent: #5b5bd6;   /* 靛藍：科技、工具、系統 */
+        /* --accent: #d97706;   暖橘：活動、人、成果回顧 */
+        /* --accent: #15803d;   墨綠：健康、成長、穩健 */
+        --bg: #0f1021;
+        --fg: #f4f4f8;
+        --muted: #a3a3c2;
+      }
+
+      /* 中文字型：三行 local() 滿足 lint，不用字型檔；Windows 會落到正黑體 */
+      @font-face { font-family: "PingFang TC";        src: local("PingFang TC"); }
+      @font-face { font-family: "Noto Sans TC";       src: local("Noto Sans TC"); }
+      @font-face { font-family: "Microsoft JhengHei"; src: local("Microsoft JhengHei"); }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root {
+        width: 100%; height: 100%; position: relative; overflow: hidden; color: var(--fg);
+        font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      }
+
+      /* 背景光暈：給深色片頭一點層次，不動它 */
+      .glow {
+        position: absolute; width: 1400px; height: 1400px; border-radius: 50%; left: 260px; top: -160px;
+        background: radial-gradient(closest-side, rgba(91, 91, 214, .45), rgba(91, 91, 214, 0));
+      }
+
+      /* 場 1：片頭。置中用 flex，不用 translate(-50%,-50%) */
+      .intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+      .emoji { font-size: 140px; line-height: 1; }
+      .title { font-size: 112px; font-weight: 800; letter-spacing: .02em; }
+      .sub   { font-size: 44px; color: var(--muted); }
+
+      /* 場 2：關鍵數字。tabular-nums 讓數字跑動時不抖 */
+      .nums { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 120px; }
+      .num  { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      .num .v { font-size: 180px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+      .num .l { font-size: 40px; color: var(--muted); }
+
+      /* 底部進度條：告訴觀眾這段多長 */
+      .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--accent); transform-origin: left center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+      <div class="glow"></div>
+
+      <!-- 場 1：0–3 秒 -->
+      <div id="scene-intro" class="intro clip" data-start="0" data-duration="3" data-track-index="0">
+        <div class="emoji" id="emoji">🛸</div>
+        <div class="title" id="title">主標改這裡</div>
+        <div class="sub" id="sub">副標：一句話的主張</div>
+      </div>
+
+      <!-- 場 2：3–6 秒。數字一律要有來源（鐵則 2） -->
+      <div id="scene-nums" class="nums clip" data-start="3" data-duration="3" data-track-index="0">
+        <div class="num"><div class="v" id="n1">0</div><div class="l">單位一</div></div>
+        <div class="num"><div class="v" id="n2">0</div><div class="l">單位二</div></div>
+        <div class="num"><div class="v" id="n3">0</div><div class="l">單位三</div></div>
+      </div>
+
+      <div id="bar" class="bar clip" data-start="0" data-duration="6" data-track-index="1"></div>
+
+      <!-- 音效：先用 hf_scene.py --sfx 把檔案複製進 assets/sfx/。impact 原檔很大聲，疊在配樂上要壓到 0.3 -->
+      <audio id="sfx-whoosh" src="assets/sfx/whoosh-short.mp3"  data-start="0.2" data-duration="1.0" data-volume="0.8"></audio>
+      <audio id="sfx-impact" src="assets/sfx/impact-bass-1.mp3" data-start="3.0" data-duration="2.1" data-volume="0.3"></audio>
+      <audio id="sfx-pop1"   src="assets/sfx/pop.mp3"           data-start="3.1"  data-duration="0.5" data-volume="0.5"></audio>
+      <audio id="sfx-pop2"   src="assets/sfx/pop.mp3"           data-start="3.25" data-duration="0.5" data-volume="0.5"></audio>
+      <audio id="sfx-pop3"   src="assets/sfx/pop.mp3"           data-start="3.4"  data-duration="0.5" data-volume="0.5"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // 動態性格：整片 Corporate（power3.out 進場、power2.in 退場、位移 30–40px、不過衝）。
+      // emoji 的 back.out 是 Logo 落定的唯一例外。規則見 references/hyperframes.md「動態的規則」。
+      // 場 1：emoji 彈入 → 主標上飄淡入 → 副標上飄淡入（錯開 400ms）→ 2.5 秒整組退場（退場比進場短）
+      tl.fromTo("#emoji", { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .6, ease: "back.out(1.7)" }, 0.2)
+        .fromTo("#title", { opacity: 0, y: 40 },    { opacity: 1, y: 0, duration: .7, ease: "power3.out" }, 0.6)
+        .fromTo("#sub",   { opacity: 0, y: 30 },    { opacity: 1, y: 0, duration: .6, ease: "power3.out" }, 1.0)
+        .to(["#emoji", "#title", "#sub"], { opacity: 0, y: -30, duration: .4, ease: "power2.in", stagger: .05 }, 2.5);
+
+      // 場 2：三個數字從 0 跑到目標值，各錯開 0.15 秒（三分之一法則：不要同時跳出來；stagger 總長 300ms < 500ms）。目標值改這裡。
+      const counters = [["#n1", 312], ["#n2", 97], ["#n3", 15]];
+      counters.forEach(([sel, target], i) => {
+        const o = { v: 0 };
+        tl.to(o, { v: target, duration: 1.2, ease: "power2.out",
+                   onUpdate() { document.querySelector(sel).textContent = Math.round(o.v); } }, 3.2 + i * 0.15);
+        tl.fromTo(sel, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .5 }, 3.1 + i * 0.15);
+      });
+
+      // 進度條走完整段（配角層；linear 只准用在進度條）。.glow 是背景層，不動。
+      tl.fromTo("#bar", { scaleX: 0 }, { scaleX: 1, duration: 6, ease: "none" }, 0);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
