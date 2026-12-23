@@ -1,6 +1,6 @@
 ---
 name: video-production
-description: 製作發表型／回顧型／統整型的短影片（1 分鐘以內、1–3 分鐘、3–10 分鐘）。用 HTML 排版轉圖 ＋ ffmpeg 合成，可自動配樂、旁白與字幕。當使用者說「做一支影片」「做開場影片」「把這些做成影片」「季度回顧影片」「把說明做成影片」時使用。
+description: 製作發表型／回顧型／統整型的短影片（1 分鐘以內、1–3 分鐘、3–10 分鐘）。用 HTML 排版轉圖 ＋ ffmpeg 合成，可自動配樂、旁白與字幕。當使用者說「做一支影片」「做開場影片」「把這些做成影片」「季度回顧影片」「把說明做成影片」時使用。（如果要的是「會動、有質感、像產品發表」的動態設計片，而且有裝 cinetic-studio skill，改用 cinetic-studio。）
 ---
 
 # 影片製作
@@ -291,7 +291,17 @@ python3 ~/.claude/skills/video-production/templates/qa_check.py 影片.mp4
 音樂接縫最容易出事。曾經有一段掉到 −29 dB（其他段是 −20 dB），聽起來像音樂斷了。
 **規則：相鄰段落的 RMS 差不能超過 2 dB。**
 
-兩項都過了才進第 8 步。看到問題就回第 6 步修，然後**重跑自檢**，不要只修不驗。
+**③ 節奏檢查（有裝 cinetic-studio skill 才做；沒裝就跳過）。**
+`~/.claude/skills/cinetic-studio` 存在的話，再跑它的節奏檢查，抓「畫面幾乎沒變、觀眾會覺得拖」的秒數：
+
+```bash
+~/.venvs/cinetic/bin/python ~/.claude/skills/cinetic-studio/scripts/tempo.py 影片.mp4 --out 工作檔/pace.json --tail 1
+```
+
+它列出的 `inspect` 時段（畫面變化最少的地方）要靜音看一遍：是刻意留白就保留，是不小心的空等就縮短或加一個變化。
+它只是提醒你去看，不是品質分數。
+
+前兩項都過了（有裝就三項）才進第 8 步。看到問題就回第 6 步修，然後**重跑自檢**，不要只修不驗。
 
 ---
 
